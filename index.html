@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aksa League Tracker</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f9f9f9; }
+  header { background:#222; color:white; padding:15px; text-align:center; }
+  .container { padding:20px; }
+  table { width:100%; border-collapse:collapse; margin-bottom:20px; background:white; }
+  th, td { border:1px solid #ccc; padding:10px; text-align:center; }
+  th { background:#333; color:white; }
+  button { padding:5px 10px; margin:2px; border:none; border-radius:5px; cursor:pointer; background:#28a745; color:white; }
+  button:hover { background:#218838; }
+  .clear-btn { background:red; color:white; width:100%; margin-top:10px; }
+  .clear-btn:hover { background:darkred; }
+  h2 { margin-top:30px; }
+  .winner { font-weight:bold; margin-top:10px; }
+  .login { margin-bottom:20px; text-align:center; }
+  input { padding:8px; margin:5px; border-radius:5px; border:1px solid #ccc; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Aksa League ⚽</h1>
+</header>
+
+<div class="container">
+
+  <div class="login" id="loginDiv">
+    <input type="email" id="email" placeholder="Admin Email">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="adminLogin()">Login</button>
+    <p id="login-msg"></p>
+  </div>
+
+  <div id="main" style="display:none;">
+
+    <h2>Team Scoreboard</h2>
+    <p>Team 1: <span id="team1-score">0</span>
+      <span id="team1-buttons"></span>
+    </p>
+    <p>Team 2: <span id="team2-score">0</span>
+      <span id="team2-buttons"></span>
+    </p>
+    <button onclick="declareWinner()">Declare Winner</button>
+    <div class="winner" id="winner"></div>
+
+    <h2>Players Stats</h2>
+    <table id="playersTable">
+      <tr>
+        <th>Player</th>
+        <th>Goals</th>
+        <th>Assists</th>
+        <th>Actions</th>
+      </tr>
+    </table>
+
+    <h2>Match History</h2>
+    <table id="historyTable">
+      <tr>
+        <th>Date</th>
+        <th>Team 1 Score</th>
+        <th>Team 2 Score</th>
+        <th>Winner</th>
+      </tr>
+    </table>
+
+    <button class="clear-btn" onclick="clearHistory()">Clear History</button>
+    <button class="clear-btn" onclick="clearAll()">Clear All Data</button>
+    <button style="background:#007bff;" onclick="saveMatch()">Save Current Match</button>
+
+  </div>
+</div>
+
+<script>
+const ADMIN_UIDS = ["rEZywKCdXmRSM5IIRJi6QVl1mdr1","anotherUID"]; // Add your admin UIDs here
+const players = ["REHAN","MUAZZ","HURERA","HUZEIFA","USMAN","ISMAIL","SOHAIB","MAZZ","IMRAN","MUFID","MUJAHID","SHEZAD","ABDULLAH","ANAS","FARHAN","sudais"];
+
+let isAdmin = false;
+
+// Load data from localStorage
+let stats = JSON.parse(localStorage.getItem("aksaStats")) || {};
+let team1Score = parseInt(localStorage.getItem("team1Score")) || 0;
+let team2Score = parseInt(localStorage.getItem("team2Score")) || 0;
+let winner = localStorage.getItem("winner") || "";
+let history = JSON.parse(localStorage.getItem("matchHistory")) || [];
+let adminSession = localStorage.getItem("adminSession") || null;
+
+function saveData(){
+  localStorage.setItem("aksaStats", JSON.stringify(stats));
+  localStorage.setItem("team1Score", team1Score);
+  localStorage.setItem("team2Score", team2Score);
+  localStorage.setItem("winner", winner);
+  localStorage.setItem("matchHistory", JSON.stringify(history));
+  if(isAdmin) localStorage.setItem("adminSession", "active");
+  else localStorage.removeItem("adminSession");
+}
+
+// Admin login simulation (replace with Firebase Auth in real app)
+function adminLogin(){
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+  // For demo: any email/password maps to first admin UID
+  if(email && password){
+    isAdmin = true; 
+    localStorage.setItem("adminSession","active");
+    document.getElementById("loginDiv").style.display="none";
+    document.getElementById("main").style.display="block";
+    renderTable();
+  } else {
+    document.getElementById("login-msg").innerText="Invalid credentials!";
+  }
+}
+
+// Check if admin session exists
+if(adminSession){
+  isAdmin=true;
+  document.getElementById("loginDiv").style.display="none";
+  document.getElementById("main").style.display="block";
+}
+
+function renderTable(){
+  // Team buttons only visible to admin
+  document.getElementById("team1-buttons").innerHTML = isAdmin? `<button onclick="changeTeamScore(1,1)">+1</button><button onclick="changeTeamScore(1,-1)">-1</button>` : "";
+  document.getElementById("team2-buttons").innerHTML = isAdmin? `<button onclick="changeTeamScore(2,1)">+1</button><button onclick="changeTeamScore(2,-1)">-1</button>` : "";
+
+  // Players Table
+  const table = document.getElementById("playersTable");
+  table.innerHTML = `<tr><th>Player</th><th>Goals</th><th>Assists</th><th>Actions</th></tr>`;
+  players.forEach(player=>{
+    if(!stats[player]) stats[player]={goals:0,assists:0};
+    const row=document.createElement("tr");
+    row.innerHTML=`<td>${player}</td>
+      <td id="goals-${player}">${stats[player].goals}</td>
+      <td id="assists-${player}">${stats[player].assists}</td>
+      <td>${isAdmin? `<button onclick="addGoal('${player}',1)">+ Goal</button><button onclick="addGoal('${player}',-1)">- Goal</button><button onclick="addAssist('${player}',1)">+ Assist</button><button onclick="addAssist('${player}',-1)">- Assist</button>` : ""}</td>`;
+    table.appendChild(row);
+  });
+
+  document.getElementById("team1-score").innerText=team1Score;
+  document.getElementById("team2-score").innerText=team2Score;
+  document.getElementById("winner").innerText=winner;
+
+  // History Table
+  const hTable = document.getElementById("historyTable");
+  hTable.innerHTML = `<tr><th>Date</th><th>Team 1 Score</th><th>Team 2 Score</th><th>Winner</th></tr>`;
+  history.forEach(match=>{
+    const row=document.createElement("tr");
+    row.innerHTML=`<td>${match.date}</td><td>${match.team1}</td><td>${match.team2}</td><td>${match.winner}</td>`;
+    hTable.appendChild(row);
+  });
+}
+
+// Player functions
+function addGoal(player, val){
+  stats[player].goals+=val;
+  if(stats[player].goals<0) stats[player].goals=0;
+  saveData(); renderTable();
+}
+function addAssist(player, val){
+  stats[player].assists+=val;
+  if(stats[player].assists<0) stats[player].assists=0;
+  saveData(); renderTable();
+}
+function changeTeamScore(team,val){
+  if(team===1) team1Score+=val;
+  else team2Score+=val;
+  if(team1Score<0) team1Score=0;
+  if(team2Score<0) team2Score=0;
+  saveData(); renderTable();
+}
+
+function declareWinner(){
+  if(team1Score>team2Score) winner="🏆 Team 1 Wins!";
+  else if(team2Score>team1Score) winner="🏆 Team 2 Wins!";
+  else winner="🤝 Match Draw!";
+  saveData(); renderTable();
+}
+
+function saveMatch(){
+  if(!winner){ alert("Please declare winner first!"); return; }
+  const date=new Date().toLocaleString();
+  history.push({date, team1:team1Score, team2:team2Score, winner});
+  saveData(); alert("Match saved to history!"); renderTable();
+}
+
+function clearHistory(){
+  if(confirm("Are you sure you want to clear match history?")){
+    history=[]; saveData(); renderTable();
+  }
+}
+function clearAll(){
+  if(confirm("Are you sure you want to clear all data?")){
+    stats={}; team1Score=0; team2Score=0; winner=""; history=[]; localStorage.clear(); renderTable();
+  }
+}
+
+renderTable();
+</script>
+</body>
+</html>
